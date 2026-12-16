@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
@@ -12,6 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
@@ -72,9 +74,24 @@ public class VerityMod implements ModInitializer {
             });
         });
 
+        // Sync de quien esta transformado, para que los clientes lo dibujen
+        PayloadTypeRegistry.clientboundPlay().register(VeritySyncPayload.ID, VeritySyncPayload.CODEC);
+        ServerPlayConnectionEvents.JOIN.register((listener, sender, server) ->
+            VERITY_PLAYERS.forEach((uuid, on) -> {
+                if (on) sender.sendPacket(new VeritySyncPayload(uuid, true));
+            }));
+
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             VerityCommands.register(dispatcher);
         });
+    }
+
+    public static void syncVerity(MinecraftServer server, UUID uuid, boolean on) {
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            if (ServerPlayNetworking.canSend(p, VeritySyncPayload.ID)) {
+                ServerPlayNetworking.send(p, new VeritySyncPayload(uuid, on));
+            }
+        }
     }
 
     public static Identifier id(String path) {

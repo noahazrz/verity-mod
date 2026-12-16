@@ -20,6 +20,7 @@ public class VerityCommands {
                     UUID id = p.getUUID();
                     boolean on = !VerityMod.VERITY_PLAYERS.getOrDefault(id, false);
                     VerityMod.VERITY_PLAYERS.put(id, on);
+                    VerityMod.syncVerity(ctx.getSource().getServer(), id, on);
                     p.sendSystemMessage(Component.literal(on ? "You are now Verity!" : "Verity off."));
                     return 1;
                 }))
@@ -30,6 +31,7 @@ public class VerityCommands {
                         UUID id = target.getUUID();
                         boolean on = !VerityMod.VERITY_PLAYERS.getOrDefault(id, false);
                         VerityMod.VERITY_PLAYERS.put(id, on);
+                        VerityMod.syncVerity(ctx.getSource().getServer(), id, on);
                         target.sendSystemMessage(Component.literal(on ? "You were turned into Verity!" : "Verity off."));
                         return 1;
                     })))
