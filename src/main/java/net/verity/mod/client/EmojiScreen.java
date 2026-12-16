@@ -128,7 +128,7 @@ public class EmojiScreen extends Screen {
             Button cell = cells[slot];
             if (!cell.visible) continue;
             EmojiIndex.Entry entry = filtered.get(page * perPage() + slot);
-            graphics.blit(RenderPipelines.GUI_TEXTURED, entry.texture(), cell.getX() + 2, cell.getY() + 2, 0, 0, 16, 16, 32, 32, 32, 32);
+            graphics.blit(RenderPipelines.GUI_TEXTURED, entry.icon(), cell.getX() + 2, cell.getY() + 2, 0, 0, 16, 16, 32, 32, 32, 32);
             if (mouseX >= cell.getX() && mouseX < cell.getX() + CELL && mouseY >= cell.getY() && mouseY < cell.getY() + CELL) {
                 hoverName = entry.displayName();
             }

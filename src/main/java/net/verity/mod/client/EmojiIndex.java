@@ -25,6 +25,11 @@ public final class EmojiIndex {
             return EmojiIndex.texture(code);
         }
 
+        /** Version pequena (32 px) para el menu: reducir 128 -> 16 sin suavizado queda ruidoso. */
+        public Identifier icon() {
+            return VerityMod.id("textures/emoji_icon/" + code + ".png");
+        }
+
         public String displayName() {
             return nameEs.isEmpty() || nameEs.equalsIgnoreCase(nameEn) ? nameEn : nameEn + " / " + nameEs;
         }

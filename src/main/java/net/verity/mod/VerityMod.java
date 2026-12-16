@@ -31,6 +31,9 @@ public class VerityMod implements ModInitializer {
     public static final String MOD_ID = "verity";
 
     public static final Block[] EMOJI_BLOCKS = new Block[10];
+    /** Tipos de Verity (bloques de textura): ver assets/verity/textures/block/verity_*.png */
+    public static final String[] VERITY_TYPES = {"mality", "freakity", "verity", "malice", "stupidity", "calamity", "manipulity", "nullity", "upside_down_verity", "kirkity", "acclivity", "smoji_stupidity", "homosexuality", "chillity", "powerity", "moggity", "obesity", "larpity", "cruelty", "curiosity", "lovity", "falsity"};
+    public static final Block[] TYPE_BLOCKS = new Block[VERITY_TYPES.length];
     public static Block EMOJI_BLOCK;
     public static Block PHOTO_BLOCK;
     public static BlockEntityType<PhotoBlockEntity> PHOTO_BLOCK_ENTITY;
@@ -40,6 +43,10 @@ public class VerityMod implements ModInitializer {
         // Bloques emoji antiguos (1.0.x): se mantienen registrados para no romper mundos, pero ya no salen en la pestana
         for (int i = 0; i < 10; i++) {
             EMOJI_BLOCKS[i] = registerBlock("emoji_" + i, "stone", Block::new);
+        }
+
+        for (int i = 0; i < VERITY_TYPES.length; i++) {
+            TYPE_BLOCKS[i] = registerBlock("verity_" + VERITY_TYPES[i], "white_concrete", Block::new);
         }
 
         // Bloque emoji (elige cualquier emoji con clic derecho) y bloque de fotos (URL o emoji)
@@ -55,6 +62,7 @@ public class VerityMod implements ModInitializer {
             .displayItems((ctx, entries) -> {
                 entries.accept(EMOJI_BLOCK.asItem());
                 entries.accept(PHOTO_BLOCK.asItem());
+                for (Block b : TYPE_BLOCKS) entries.accept(b.asItem());
             })
             .build();
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("main"), group);
