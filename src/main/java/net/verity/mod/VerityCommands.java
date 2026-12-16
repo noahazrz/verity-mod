@@ -23,6 +23,14 @@ public class VerityCommands {
                 .then(Commands.argument("url", StringArgumentType.greedyString())
                     .executes(ctx -> photo(ctx.getSource().getPlayerOrException(),
                         StringArgumentType.getString(ctx, "url").trim()))))
+            .then(Commands.literal("type")
+                .then(Commands.argument("name", StringArgumentType.word())
+                    .suggests((ctx, builder) -> {
+                        for (String type : VerityMod.VERITY_TYPES) builder.suggest(type);
+                        return builder.buildFuture();
+                    })
+                    .executes(ctx -> type(ctx.getSource(), ctx.getSource().getPlayerOrException(),
+                        StringArgumentType.getString(ctx, "name").toLowerCase()))))
             .then(Commands.literal("skin")
                 .then(Commands.literal("reset")
                     .executes(ctx -> skin(ctx.getSource(), ctx.getSource().getPlayerOrException(), "")))
@@ -51,6 +59,22 @@ public class VerityCommands {
         BlockPos pos = p.blockPosition().below();
         PhotoBlock.place(p.level(), pos, url);
         p.sendSystemMessage(Component.literal("Photo block at " + pos + " -> " + url));
+        return 1;
+    }
+
+    /** Se transforma en uno de los tipos de Verity (la esfera con la textura de ese tipo). */
+    private static int type(CommandSourceStack source, ServerPlayer p, String name) {
+        if (!java.util.Arrays.asList(VerityMod.VERITY_TYPES).contains(name)) {
+            p.sendSystemMessage(Component.literal("Unknown type. Options: " + String.join(", ", VerityMod.VERITY_TYPES)));
+            return 0;
+        }
+        MinecraftServer server = source.getServer();
+        VerityState state = VerityState.get(server);
+        UUID id = p.getUUID();
+        state.setSkin(id, "type:" + name);
+        if (!state.isTransformed(id)) state.toggle(id);
+        VerityMod.syncVerity(server, id, true, "type:" + name);
+        p.sendSystemMessage(Component.literal("You are now " + name + "!"));
         return 1;
     }
 

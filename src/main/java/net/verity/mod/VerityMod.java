@@ -34,6 +34,7 @@ public class VerityMod implements ModInitializer {
     /** Tipos de Verity (bloques de textura): ver assets/verity/textures/block/verity_*.png */
     public static final String[] VERITY_TYPES = {"mality", "freakity", "verity", "malice", "stupidity", "calamity", "manipulity", "nullity", "upside_down_verity", "kirkity", "acclivity", "smoji_stupidity", "homosexuality", "chillity", "powerity", "moggity", "obesity", "larpity", "cruelty", "curiosity", "lovity", "falsity"};
     public static final Block[] TYPE_BLOCKS = new Block[VERITY_TYPES.length];
+    public static BlockEntityType<VerityTypeBlockEntity> TYPE_BLOCK_ENTITY;
     public static Block EMOJI_BLOCK;
     public static Block PHOTO_BLOCK;
     public static BlockEntityType<PhotoBlockEntity> PHOTO_BLOCK_ENTITY;
@@ -46,8 +47,11 @@ public class VerityMod implements ModInitializer {
         }
 
         for (int i = 0; i < VERITY_TYPES.length; i++) {
-            TYPE_BLOCKS[i] = registerBlock("verity_" + VERITY_TYPES[i], "white_concrete", Block::new);
+            TYPE_BLOCKS[i] = registerBlock("verity_" + VERITY_TYPES[i], "white_concrete", VerityTypeBlock::new);
         }
+
+        TYPE_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("verity_type"),
+            FabricBlockEntityTypeBuilder.<VerityTypeBlockEntity>create(VerityTypeBlockEntity::new, TYPE_BLOCKS).build());
 
         // Bloque emoji (elige cualquier emoji con clic derecho) y bloque de fotos (URL o emoji)
         EMOJI_BLOCK = registerBlock("emoji_block", "white_concrete", props -> new PhotoBlock(props, true));

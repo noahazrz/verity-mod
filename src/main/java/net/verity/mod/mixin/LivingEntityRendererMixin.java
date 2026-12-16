@@ -49,7 +49,9 @@ public abstract class LivingEntityRendererMixin {
         state.setData(VERITY_KEY, skin != null);
         if (skin != null) {
             // Skin personalizada si ya se ha descargado; mientras tanto, la de serie
-            Identifier custom = RemoteTextures.get(skin);
+            Identifier custom = skin.startsWith("type:")
+                ? Identifier.fromNamespaceAndPath("verity", "textures/block/verity_" + skin.substring(5) + ".png")
+                : RemoteTextures.get(skin);
             state.setData(TEXTURE_KEY, custom != null ? custom : VERITY_TEXTURE);
         }
     }

@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.verity.mod.client.PhotoBlockEntityRenderer;
+import net.verity.mod.client.VerityTypeRenderer;
 
 import java.util.Map;
 import java.util.UUID;
@@ -23,5 +24,6 @@ public class VerityModClient implements ClientModInitializer {
         ClientPlayConnectionEvents.DISCONNECT.register((listener, client) -> VERITY.clear());
 
         BlockEntityRenderers.register(VerityMod.PHOTO_BLOCK_ENTITY, PhotoBlockEntityRenderer::new);
+        BlockEntityRenderers.register(VerityMod.TYPE_BLOCK_ENTITY, VerityTypeRenderer::new);
     }
 }
