@@ -21,7 +21,7 @@ public class VerityCommands {
                     .executes(ctx -> transform(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), false))))
             .then(Commands.literal("photo")
                 .then(Commands.argument("url", StringArgumentType.greedyString())
-                    .executes(ctx -> photo(ctx.getSource().getPlayerOrException(),
+                    .executes(ctx -> skin(ctx.getSource(), ctx.getSource().getPlayerOrException(),
                         StringArgumentType.getString(ctx, "url").trim()))))
             .then(Commands.literal("type")
                 .then(Commands.argument("name", StringArgumentType.word())
@@ -71,9 +71,11 @@ public class VerityCommands {
         MinecraftServer server = source.getServer();
         VerityState state = VerityState.get(server);
         UUID id = p.getUUID();
-        state.setSkin(id, "type:" + name);
+        // "verity" es el original: la skin de serie
+        String skinValue = name.equals("verity") ? "" : "type:" + name;
+        state.setSkin(id, skinValue);
         if (!state.isTransformed(id)) state.toggle(id);
-        VerityMod.syncVerity(server, id, true, "type:" + name);
+        VerityMod.syncVerity(server, id, true, skinValue);
         p.sendSystemMessage(Component.literal("You are now " + name + "!"));
         return 1;
     }

@@ -1,1 +1,1 @@
-{"parent": "minecraft:item/generated", "textures": {"layer0": "verity:block/verity_verity"}}
+{"parent": "minecraft:item/generated", "textures": {"layer0": "verity:item/verity_verity"}}

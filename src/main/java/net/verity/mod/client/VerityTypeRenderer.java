@@ -12,12 +12,13 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
 import net.verity.mod.VerityMod;
 import net.verity.mod.VerityTypeBlockEntity;
 import org.joml.Matrix4f;
 
-/** Dibuja el tipo de Verity como una esfera giratoria con la textura envuelta, igual que /verity skin. */
+/** Dibuja el tipo de Verity como una esfera fija con la textura envuelta, igual que /verity skin. */
 public class VerityTypeRenderer implements BlockEntityRenderer<VerityTypeBlockEntity, VerityTypeRenderer.State> {
     public static class State extends BlockEntityRenderState {
         public Identifier texture;
@@ -42,8 +43,8 @@ public class VerityTypeRenderer implements BlockEntityRenderer<VerityTypeBlockEn
         BlockEntityRenderer.super.extractRenderState(blockEntity, state, tickProgress, cameraPos, crumblingOverlay);
         String name = BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock()).getPath();
         state.texture = VerityMod.id("textures/block/" + name + ".png");
-        long time = blockEntity.getLevel() == null ? 0L : blockEntity.getLevel().getGameTime();
-        state.angle = (time + tickProgress) * 2.0F; // una vuelta cada 9 segundos
+        // Fija (no gira): la cara mira hacia donde la colocaste. SUR (+z) = 0 grados
+        state.angle = -blockEntity.getBlockState().getValue(BlockStateProperties.HORIZONTAL_FACING).toYRot();
     }
 
     @Override

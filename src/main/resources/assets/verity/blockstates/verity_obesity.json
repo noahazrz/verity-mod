@@ -1,1 +1,1 @@
-{"variants": {"": {"model": "verity:block/verity_obesity"}}}
+{"variants": {"facing=north": {"model": "verity:block/verity_obesity"}, "facing=south": {"model": "verity:block/verity_obesity"}, "facing=east": {"model": "verity:block/verity_obesity"}, "facing=west": {"model": "verity:block/verity_obesity"}}}

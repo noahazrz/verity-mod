@@ -44,5 +44,7 @@
   "block.verity.verity_cruelty": "Cruelty",
   "block.verity.verity_curiosity": "Curiosity",
   "block.verity.verity_lovity": "Lovity",
-  "block.verity.verity_falsity": "Falsity"
+  "block.verity.verity_falsity": "Falsity",
+  "block.verity.verity_fraguity": "Fraguity",
+  "block.verity.verity_prietity": "Prietity"
 }

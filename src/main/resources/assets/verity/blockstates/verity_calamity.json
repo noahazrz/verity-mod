@@ -1,1 +1,1 @@
-{"variants": {"": {"model": "verity:block/verity_calamity"}}}
+{"variants": {"facing=north": {"model": "verity:block/verity_calamity"}, "facing=south": {"model": "verity:block/verity_calamity"}, "facing=east": {"model": "verity:block/verity_calamity"}, "facing=west": {"model": "verity:block/verity_calamity"}}}

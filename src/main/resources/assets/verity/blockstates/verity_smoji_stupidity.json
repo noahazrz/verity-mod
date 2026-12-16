@@ -1,1 +1,1 @@
-{"variants": {"": {"model": "verity:block/verity_smoji_stupidity"}}}
+{"variants": {"facing=north": {"model": "verity:block/verity_smoji_stupidity"}, "facing=south": {"model": "verity:block/verity_smoji_stupidity"}, "facing=east": {"model": "verity:block/verity_smoji_stupidity"}, "facing=west": {"model": "verity:block/verity_smoji_stupidity"}}}

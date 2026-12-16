@@ -32,7 +32,7 @@ public class VerityMod implements ModInitializer {
 
     public static final Block[] EMOJI_BLOCKS = new Block[10];
     /** Tipos de Verity (bloques de textura): ver assets/verity/textures/block/verity_*.png */
-    public static final String[] VERITY_TYPES = {"mality", "freakity", "verity", "malice", "stupidity", "calamity", "manipulity", "nullity", "upside_down_verity", "kirkity", "acclivity", "smoji_stupidity", "homosexuality", "chillity", "powerity", "moggity", "obesity", "larpity", "cruelty", "curiosity", "lovity", "falsity"};
+    public static final String[] VERITY_TYPES = {"mality", "freakity", "verity", "malice", "stupidity", "calamity", "manipulity", "nullity", "upside_down_verity", "kirkity", "acclivity", "smoji_stupidity", "homosexuality", "chillity", "powerity", "moggity", "obesity", "larpity", "cruelty", "curiosity", "lovity", "falsity", "fraguity", "prietity"};
     public static final Block[] TYPE_BLOCKS = new Block[VERITY_TYPES.length];
     public static BlockEntityType<VerityTypeBlockEntity> TYPE_BLOCK_ENTITY;
     public static Block EMOJI_BLOCK;
