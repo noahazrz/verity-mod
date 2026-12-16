@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,30 +21,31 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 
-import java.util.HashMap;
-import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
 
 public class VerityMod implements ModInitializer {
     public static final String MOD_ID = "verity";
-    public static final Map<UUID, Boolean> VERITY_PLAYERS = new HashMap<>();
-    public static final Map<UUID, String> PLAYER_SKINS = new HashMap<>();
 
     public static final Block[] EMOJI_BLOCKS = new Block[10];
     public static Block PHOTO_BLOCK;
+    public static BlockEntityType<PhotoBlockEntity> PHOTO_BLOCK_ENTITY;
     public static Item PHOTO_ITEM;
 
     @Override
     public void onInitialize() {
         // Emoji blocks
         for (int i = 0; i < 10; i++) {
-            EMOJI_BLOCKS[i] = registerBlock("emoji_" + i, "stone");
+            EMOJI_BLOCKS[i] = registerBlock("emoji_" + i, "stone", Block::new);
         }
 
-        // Photo block
-        PHOTO_BLOCK = registerBlock("photo_block", "white_concrete");
+        // Photo block (con block entity para guardar la URL de la imagen)
+        PHOTO_BLOCK = registerBlock("photo_block", "white_concrete", PhotoBlock::new);
+        PHOTO_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("photo_block"),
+            FabricBlockEntityTypeBuilder.<PhotoBlockEntity>create(PhotoBlockEntity::new, PHOTO_BLOCK).build());
 
         PHOTO_ITEM = new Item(new Item.Properties()
             .setId(ResourceKey.create(Registries.ITEM, id("photo_item"))));
@@ -68,28 +70,38 @@ public class VerityMod implements ModInitializer {
             BlockPos pos = payload.pos();
             String url = payload.url();
             ctx.server().execute(() -> {
-                var world = player.level();
-                world.setBlockAndUpdate(pos, PHOTO_BLOCK.defaultBlockState());
+                if (!UrlUtil.isValid(url)) {
+                    player.sendSystemMessage(Component.literal("Invalid photo URL."));
+                    return;
+                }
+                // Un cliente no puede colocar bloques lejos de si mismo
+                if (player.blockPosition().distSqr(pos) > 64) return;
+                PhotoBlock.place(player.level(), pos, url);
                 player.sendSystemMessage(Component.literal("Photo block placed with URL: " + url));
             });
         });
 
-        // Sync de quien esta transformado, para que los clientes lo dibujen
+        // Sync de quien esta transformado (y con que skin), para que los clientes lo dibujen
         PayloadTypeRegistry.clientboundPlay().register(VeritySyncPayload.ID, VeritySyncPayload.CODEC);
-        ServerPlayConnectionEvents.JOIN.register((listener, sender, server) ->
-            VERITY_PLAYERS.forEach((uuid, on) -> {
-                if (on) sender.sendPacket(new VeritySyncPayload(uuid, true));
-            }));
+        ServerPlayConnectionEvents.JOIN.register((listener, sender, server) -> {
+            VerityState state = VerityState.get(server);
+            for (UUID uuid : state.transformedPlayers()) {
+                VeritySyncPayload payload = new VeritySyncPayload(uuid, true, state.skin(uuid));
+                sender.sendPacket(payload);          // al que entra
+                syncVerity(server, uuid, true, state.skin(uuid)); // y a los que ya estaban (idempotente)
+            }
+        });
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
             VerityCommands.register(dispatcher);
         });
     }
 
-    public static void syncVerity(MinecraftServer server, UUID uuid, boolean on) {
+    public static void syncVerity(MinecraftServer server, UUID uuid, boolean on, String skin) {
+        VeritySyncPayload payload = new VeritySyncPayload(uuid, on, skin);
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             if (ServerPlayNetworking.canSend(p, VeritySyncPayload.ID)) {
-                ServerPlayNetworking.send(p, new VeritySyncPayload(uuid, on));
+                ServerPlayNetworking.send(p, payload);
             }
         }
     }
@@ -98,9 +110,9 @@ public class VerityMod implements ModInitializer {
         return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
-    private Block registerBlock(String name, String copyFrom) {
+    private static Block registerBlock(String name, String copyFrom, Function<BlockBehaviour.Properties, Block> factory) {
         Block base = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(copyFrom));
-        Block block = new Block(BlockBehaviour.Properties.ofFullCopy(base)
+        Block block = factory.apply(BlockBehaviour.Properties.ofFullCopy(base)
             .setId(ResourceKey.create(Registries.BLOCK, id(name))));
         Registry.register(BuiltInRegistries.BLOCK, id(name), block);
         Registry.register(BuiltInRegistries.ITEM, id(name), new BlockItem(block, new Item.Properties()

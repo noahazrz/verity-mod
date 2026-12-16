@@ -13,6 +13,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.verity.mod.VerityModClient;
+import net.verity.mod.client.RemoteTextures;
 import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -25,6 +26,10 @@ public abstract class LivingEntityRendererMixin {
     @Unique
     private static final RenderStateDataKey<Boolean> VERITY_KEY =
         RenderStateDataKey.create(() -> "verity transformed");
+
+    @Unique
+    private static final RenderStateDataKey<Identifier> TEXTURE_KEY =
+        RenderStateDataKey.create(() -> "verity texture");
 
     @Unique
     private static final Identifier VERITY_TEXTURE =
@@ -40,7 +45,13 @@ public abstract class LivingEntityRendererMixin {
 
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
     private void verity$extract(LivingEntity entity, LivingEntityRenderState state, float partialTicks, CallbackInfo ci) {
-        state.setData(VERITY_KEY, entity instanceof Player && VerityModClient.VERITY.contains(entity.getUUID()));
+        String skin = entity instanceof Player ? VerityModClient.VERITY.get(entity.getUUID()) : null;
+        state.setData(VERITY_KEY, skin != null);
+        if (skin != null) {
+            // Skin personalizada si ya se ha descargado; mientras tanto, la de serie
+            Identifier custom = RemoteTextures.get(skin);
+            state.setData(TEXTURE_KEY, custom != null ? custom : VERITY_TEXTURE);
+        }
     }
 
     @Inject(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At("HEAD"), cancellable = true)
@@ -49,11 +60,13 @@ public abstract class LivingEntityRendererMixin {
         ci.cancel();
         if (state.isInvisible) return;
 
+        Identifier stored = state.getData(TEXTURE_KEY);
+        final Identifier texture = stored != null ? stored : VERITY_TEXTURE;
         int light = state.lightCoords;
         poseStack.pushPose();
         poseStack.translate(0.0F, RADIUS, 0.0F);
         poseStack.mulPose(new Matrix4f().rotationY((float) Math.toRadians(-(state.bodyRot + state.yRot))));
-        collector.submitCustomGeometry(poseStack, RenderTypes.armorCutoutNoCull(VERITY_TEXTURE), (pose, buffer) -> {
+        collector.submitCustomGeometry(poseStack, RenderTypes.armorCutoutNoCull(texture), (pose, buffer) -> {
             for (int i = 0; i < RINGS; i++) {
                 for (int j = 0; j < SEGMENTS; j++) {
                     verity$vertex(pose, buffer, light, i, j);
