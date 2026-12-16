@@ -2,21 +2,23 @@ package net.verity.mod;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.Registry;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -35,38 +37,38 @@ public class VerityMod implements ModInitializer {
     public void onInitialize() {
         // Emoji blocks
         for (int i = 0; i < 10; i++) {
-            EMOJI_BLOCKS[i] = registerBlock("emoji_" + i,
-                new Block(AbstractBlock.Settings.copy(Blocks.STONE)));
+            EMOJI_BLOCKS[i] = registerBlock("emoji_" + i, "stone");
         }
 
         // Photo block
-        PHOTO_BLOCK = registerBlock("photo_block",
-            new Block(AbstractBlock.Settings.copy(Blocks.WHITE_CONCRETE)));
+        PHOTO_BLOCK = registerBlock("photo_block", "white_concrete");
 
-        PHOTO_ITEM = new Item(new Item.Settings());
-        Registry.register(Registries.ITEM, id("photo_item"), PHOTO_ITEM);
+        PHOTO_ITEM = new Item(new Item.Properties()
+            .setId(ResourceKey.create(Registries.ITEM, id("photo_item"))));
+        Registry.register(BuiltInRegistries.ITEM, id("photo_item"), PHOTO_ITEM);
 
         // Item group
-        ItemGroup group = FabricItemGroup.builder()
+        CreativeModeTab group = FabricCreativeModeTab.builder()
             .icon(() -> new ItemStack(EMOJI_BLOCKS[0]))
-            .displayName(Text.translatable("itemGroup.verity"))
-            .entries((ctx, entries) -> {
-                for (Block b : EMOJI_BLOCKS) entries.add(b.asItem());
-                entries.add(PHOTO_BLOCK.asItem());
-                entries.add(PHOTO_ITEM);
+            .title(Component.translatable("itemGroup.verity"))
+            .displayItems((ctx, entries) -> {
+                for (Block b : EMOJI_BLOCKS) entries.accept(b.asItem());
+                entries.accept(PHOTO_BLOCK.asItem());
+                entries.accept(PHOTO_ITEM);
             })
             .build();
-        Registry.register(Registries.ITEM_GROUP, id("main"), group);
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("main"), group);
 
         // Networking: photo URL -> block at position
+        PayloadTypeRegistry.serverboundPlay().register(PhotoPayload.ID, PhotoPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PhotoPayload.ID, (payload, ctx) -> {
-            ServerPlayerEntity player = ctx.player();
+            ServerPlayer player = ctx.player();
             BlockPos pos = payload.pos();
             String url = payload.url();
             ctx.server().execute(() -> {
-                var world = player.getWorld();
-                world.setBlockState(pos, PHOTO_BLOCK.getDefaultState());
-                player.sendMessage(Text.literal("Photo block placed with URL: " + url), false);
+                var world = player.level();
+                world.setBlockAndUpdate(pos, PHOTO_BLOCK.defaultBlockState());
+                player.sendSystemMessage(Component.literal("Photo block placed with URL: " + url));
             });
         });
 
@@ -76,12 +78,17 @@ public class VerityMod implements ModInitializer {
     }
 
     public static Identifier id(String path) {
-        return Identifier.of(MOD_ID, path);
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
 
-    private Block registerBlock(String name, Block block) {
-        Registry.register(Registries.BLOCK, id(name), block);
-        Registry.register(Registries.ITEM, id(name), new BlockItem(block, new Item.Settings()));
+    private Block registerBlock(String name, String copyFrom) {
+        Block base = BuiltInRegistries.BLOCK.getValue(Identifier.withDefaultNamespace(copyFrom));
+        Block block = new Block(BlockBehaviour.Properties.ofFullCopy(base)
+            .setId(ResourceKey.create(Registries.BLOCK, id(name))));
+        Registry.register(BuiltInRegistries.BLOCK, id(name), block);
+        Registry.register(BuiltInRegistries.ITEM, id(name), new BlockItem(block, new Item.Properties()
+            .setId(ResourceKey.create(Registries.ITEM, id(name)))
+            .useBlockDescriptionPrefix()));
         return block;
     }
 }
