@@ -31,53 +31,51 @@ public class VerityMod implements ModInitializer {
     public static final String MOD_ID = "verity";
 
     public static final Block[] EMOJI_BLOCKS = new Block[10];
+    public static Block EMOJI_BLOCK;
     public static Block PHOTO_BLOCK;
     public static BlockEntityType<PhotoBlockEntity> PHOTO_BLOCK_ENTITY;
-    public static Item PHOTO_ITEM;
 
     @Override
     public void onInitialize() {
-        // Emoji blocks
+        // Bloques emoji antiguos (1.0.x): se mantienen registrados para no romper mundos, pero ya no salen en la pestana
         for (int i = 0; i < 10; i++) {
             EMOJI_BLOCKS[i] = registerBlock("emoji_" + i, "stone", Block::new);
         }
 
-        // Photo block (con block entity para guardar la URL de la imagen)
-        PHOTO_BLOCK = registerBlock("photo_block", "white_concrete", PhotoBlock::new);
+        // Bloque emoji (elige cualquier emoji con clic derecho) y bloque de fotos (URL o emoji)
+        EMOJI_BLOCK = registerBlock("emoji_block", "white_concrete", props -> new PhotoBlock(props, true));
+        PHOTO_BLOCK = registerBlock("photo_block", "white_concrete", props -> new PhotoBlock(props, false));
         PHOTO_BLOCK_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id("photo_block"),
-            FabricBlockEntityTypeBuilder.<PhotoBlockEntity>create(PhotoBlockEntity::new, PHOTO_BLOCK).build());
-
-        PHOTO_ITEM = new Item(new Item.Properties()
-            .setId(ResourceKey.create(Registries.ITEM, id("photo_item"))));
-        Registry.register(BuiltInRegistries.ITEM, id("photo_item"), PHOTO_ITEM);
+            FabricBlockEntityTypeBuilder.<PhotoBlockEntity>create(PhotoBlockEntity::new, EMOJI_BLOCK, PHOTO_BLOCK).build());
 
         // Item group
         CreativeModeTab group = FabricCreativeModeTab.builder()
-            .icon(() -> new ItemStack(EMOJI_BLOCKS[0]))
+            .icon(() -> new ItemStack(EMOJI_BLOCK))
             .title(Component.translatable("itemGroup.verity"))
             .displayItems((ctx, entries) -> {
-                for (Block b : EMOJI_BLOCKS) entries.accept(b.asItem());
+                entries.accept(EMOJI_BLOCK.asItem());
                 entries.accept(PHOTO_BLOCK.asItem());
-                entries.accept(PHOTO_ITEM);
             })
             .build();
         Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id("main"), group);
 
-        // Networking: photo URL -> block at position
+        // Networking: el cliente elige imagen/emoji para un bloque ya colocado
         PayloadTypeRegistry.serverboundPlay().register(PhotoPayload.ID, PhotoPayload.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(PhotoPayload.ID, (payload, ctx) -> {
             ServerPlayer player = ctx.player();
             BlockPos pos = payload.pos();
-            String url = payload.url();
+            String source = payload.url();
             ctx.server().execute(() -> {
-                if (!UrlUtil.isValid(url)) {
-                    player.sendSystemMessage(Component.literal("Invalid photo URL."));
+                if (!UrlUtil.isValidSource(source)) {
+                    player.sendSystemMessage(Component.translatable("message.verity.invalid_url"));
                     return;
                 }
-                // Un cliente no puede colocar bloques lejos de si mismo
-                if (player.blockPosition().distSqr(pos) > 64) return;
-                PhotoBlock.place(player.level(), pos, url);
-                player.sendSystemMessage(Component.literal("Photo block placed with URL: " + url));
+                // Solo se puede editar un bloque de imagen que ya existe y que esta cerca
+                if (player.blockPosition().distSqr(pos) > 100) return;
+                if (!(player.level().getBlockState(pos).getBlock() instanceof PhotoBlock)) return;
+                if (player.level().getBlockEntity(pos) instanceof PhotoBlockEntity photo) {
+                    photo.setUrl(source);
+                }
             });
         });
 

@@ -3,6 +3,7 @@ package net.verity.mod.client;
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -38,9 +39,13 @@ public final class RemoteTextures {
 
     private static final int MAX_BYTES = 8 * 1024 * 1024;
     private static final int MAX_SIDE = 1024;
-    private static final int MAX_REDIRECTS = 3;
+    private static final int MAX_REDIRECTS = 5;
+    private static final int MAX_ATTEMPTS = 3;
+    private static final String USER_AGENT =
+        "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
 
     private static final HttpClient HTTP = HttpClient.newBuilder()
+        .version(HttpClient.Version.HTTP_1_1)
         .followRedirects(HttpClient.Redirect.NEVER) // las redirecciones se siguen a mano para validarlas
         .connectTimeout(Duration.ofSeconds(8))
         .build();
@@ -69,10 +74,49 @@ public final class RemoteTextures {
     }
 
     private static void download(String url) {
-        try {
+        Exception last = null;
+        for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            try {
+                load(url);
+                return;
+            } catch (Exception e) {
+                last = e;
+                LOGGER.warn("[verity] intento {}/{} fallido para {}: {}", attempt, MAX_ATTEMPTS, url, e.toString());
+                if (e instanceof PermanentFailure) break;
+                try {
+                    Thread.sleep(1500L * attempt);
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        }
+        notifyFailure(url, last);
+    }
+
+    private static void notifyFailure(String url, Exception error) {
+        String reason = error == null ? "?" : String.valueOf(error.getMessage() != null ? error.getMessage() : error.getClass().getSimpleName());
+        Minecraft minecraft = Minecraft.getInstance();
+        minecraft.execute(() -> {
+            if (minecraft.player != null) {
+                minecraft.player.sendSystemMessage(Component.literal("[Verity] No se pudo cargar la imagen: " + reason
+                    + " (" + (url.length() > 60 ? url.substring(0, 60) + "..." : url) + ")"));
+            }
+        });
+    }
+
+    /** Fallo que no tiene sentido reintentar (formato raro, demasiado grande, 404...). */
+    private static final class PermanentFailure extends IllegalStateException {
+        PermanentFailure(String message) {
+            super(message);
+        }
+    }
+
+    private static void load(String url) throws Exception {
+        {
             byte[] data = fetch(URI.create(url), 0);
             BufferedImage source = ImageIO.read(new ByteArrayInputStream(data));
-            if (source == null) throw new IllegalStateException("formato de imagen no soportado");
+            if (source == null) throw new PermanentFailure("formato de imagen no soportado");
             NativeImage image = toNativeImage(source);
 
             Identifier id = Identifier.fromNamespaceAndPath("verity", "remote/" + sha1(url));
@@ -81,8 +125,6 @@ public final class RemoteTextures {
                 minecraft.getTextureManager().register(id, new DynamicTexture(id::toString, image));
                 READY.put(url, id);
             });
-        } catch (Exception e) {
-            LOGGER.warn("[verity] no se pudo cargar la imagen {}: {}", url, e.toString());
         }
     }
 
@@ -90,7 +132,8 @@ public final class RemoteTextures {
         checkSafe(uri);
         HttpRequest request = HttpRequest.newBuilder(uri)
             .timeout(Duration.ofSeconds(15))
-            .header("User-Agent", "VerityMod")
+            .header("User-Agent", USER_AGENT)
+            .header("Accept", "image/png,image/jpeg,image/gif,image/*;q=0.8,*/*;q=0.5")
             .GET()
             .build();
         HttpResponse<InputStream> response = HTTP.send(request, HttpResponse.BodyHandlers.ofInputStream());
@@ -105,9 +148,13 @@ public final class RemoteTextures {
         }
 
         try (InputStream in = response.body()) {
-            if (code != 200) throw new IllegalStateException("HTTP " + code);
+            if (code != 200) {
+                String msg = "HTTP " + code;
+                if (code == 429 || code >= 500) throw new IllegalStateException(msg); // se reintenta
+                throw new PermanentFailure(msg + (code == 403 ? " (el sitio bloquea la descarga)" : ""));
+            }
             byte[] data = in.readNBytes(MAX_BYTES + 1);
-            if (data.length > MAX_BYTES) throw new IllegalStateException("imagen demasiado grande");
+            if (data.length > MAX_BYTES) throw new PermanentFailure("imagen demasiado grande");
             return data;
         }
     }

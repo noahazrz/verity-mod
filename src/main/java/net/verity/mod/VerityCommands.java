@@ -63,8 +63,12 @@ public class VerityCommands {
         VerityState state = VerityState.get(server);
         UUID id = p.getUUID();
         state.setSkin(id, url);
+        // La skin solo se ve si estas transformado: lo activamos al poner una skin
+        boolean wasOff = !state.isTransformed(id);
+        if (wasOff && !url.isEmpty()) state.toggle(id);
         VerityMod.syncVerity(server, id, state.isTransformed(id), url);
-        p.sendSystemMessage(Component.literal(url.isEmpty() ? "Skin reset." : "Skin set: " + url));
+        p.sendSystemMessage(Component.literal(url.isEmpty() ? "Skin reset." : "Skin set: " + url
+            + (wasOff ? " (you are now Verity)" : "")));
         return 1;
     }
 }

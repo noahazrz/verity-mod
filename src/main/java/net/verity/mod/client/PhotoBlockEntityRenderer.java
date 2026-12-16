@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
 import net.verity.mod.PhotoBlockEntity;
+import net.verity.mod.UrlUtil;
 
 /** Dibuja la foto en las seis caras del bloque, un pelin por fuera para que no parpadee. */
 public class PhotoBlockEntityRenderer implements BlockEntityRenderer<PhotoBlockEntity, PhotoRenderState> {
@@ -42,7 +43,10 @@ public class PhotoBlockEntityRenderer implements BlockEntityRenderer<PhotoBlockE
     @Override
     public void extractRenderState(PhotoBlockEntity blockEntity, PhotoRenderState state, float tickProgress, Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay) {
         BlockEntityRenderer.super.extractRenderState(blockEntity, state, tickProgress, cameraPos, crumblingOverlay);
-        state.texture = RemoteTextures.get(blockEntity.getUrl());
+        String source = blockEntity.getUrl();
+        state.texture = UrlUtil.isValidEmoji(source)
+            ? EmojiIndex.texture(UrlUtil.emojiCode(source))
+            : RemoteTextures.get(source);
     }
 
     @Override
