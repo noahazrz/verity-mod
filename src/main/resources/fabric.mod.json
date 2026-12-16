@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "verity",
+  "version": "${version}",
+  "name": "Verity Mod",
+  "description": "Transform into Verity, emoji blocks, and photo blocks.",
+  "authors": ["You"],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["net.verity.mod.VerityMod"],
+    "client": ["net.verity.mod.VerityModClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.10",
+    "fabric-api": "*",
+    "minecraft": "~1.21.5",
+    "java": ">=21"
+  }
+}
